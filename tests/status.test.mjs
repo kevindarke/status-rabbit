@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { createStatusTracker } from "../extensions/copilot-status-face/status.mjs";
+import { createStatusTracker } from "../com.github.copilot/extensions/status-rabbit/status.mjs";
 
 const event = (type, requestId, extra = {}) => ({ type, data: { requestId, ...extra } });
 

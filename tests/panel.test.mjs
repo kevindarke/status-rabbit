@@ -13,7 +13,7 @@ registerHooks({
 });
 
 const sdk = await import("./mock-sdk.mjs");
-await import("../extensions/copilot-status-face/extension.mjs");
+await import("../com.github.copilot/extensions/status-rabbit/extension.mjs");
 
 test("panel opens once, streams status, and closes its server", async () => {
     await setImmediate();

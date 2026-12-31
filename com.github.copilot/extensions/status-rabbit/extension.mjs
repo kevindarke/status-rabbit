@@ -81,12 +81,51 @@ const session = await joinSession({
         })],
     },
 });
+let stopped = false;
+let permissionTimer;
+let permissionWatchdog;
+let permissionReadFailed = false;
+
+function reportPermissionFailure(error) {
+    if (stopped) return;
+    tracker.setPermissionState("unavailable");
+    if (!permissionReadFailed) {
+        console.error("Status Rabbit cannot monitor pending permissions:", error);
+        permissionReadFailed = true;
+    }
+}
+
+async function refreshPermissions() {
+    permissionWatchdog = setTimeout(() => {
+        reportPermissionFailure(new Error("Pending permission request timed out"));
+    }, 2000);
+    permissionWatchdog.unref();
+    try {
+        const result = await session.rpc.permissions.pendingRequests();
+        if (stopped) return;
+        if (!Array.isArray(result.items)) throw new Error("Invalid pending permission response");
+        tracker.setPermissionState(result.items.length ? "pending" : "clear");
+        permissionReadFailed = false;
+    } catch (error) {
+        if (stopped) return;
+        reportPermissionFailure(error);
+    } finally {
+        clearTimeout(permissionWatchdog);
+    }
+    permissionTimer = setTimeout(refreshPermissions, 500);
+    permissionTimer.unref();
+}
+
 session.on(event => {
-    if (event.type === "permission.requested" || event.type === "permission.completed") {
-        session.log(`Status diagnostic: ${event.type}`);
+    if (event.type === "session.shutdown") {
+        stopped = true;
+        clearTimeout(permissionTimer);
+        clearTimeout(permissionWatchdog);
     }
     tracker.receive(event);
 });
+tracker.setPermissionState("unavailable");
+void refreshPermissions();
 
 // Defer until the provider has registered; hosts may not support automatic opening.
 setImmediate(() => {

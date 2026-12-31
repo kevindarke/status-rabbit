@@ -50,11 +50,47 @@ test("permission requests without a request id still require attention", () => {
     assert.equal(tracker.current(), "working");
 });
 
-test("new input request types use the same attention pair", () => {
+test("non-interactive tool events do not claim user attention", () => {
     const tracker = createStatusTracker();
-    tracker.receive({ type: "future_input.requested", data: { requestId: "f" } });
+    tracker.receive(event("session.idle"));
+    tracker.receive(event("external_tool.requested", "f"));
+    tracker.receive(event("external_tool.completed", "f"));
+    assert.equal(tracker.current(), "idle");
+});
+
+test("pending permission snapshots take priority and failures show unknown", () => {
+    const tracker = createStatusTracker();
+    tracker.receive(event("assistant.turn_start"));
+    tracker.setPermissionState("pending");
     assert.equal(tracker.current(), "waiting");
-    tracker.receive({ type: "future_input.completed", data: { requestId: "f" } });
+    tracker.setPermissionState("clear");
+    assert.equal(tracker.current(), "working");
+    tracker.setPermissionState("unavailable");
+    assert.equal(tracker.current(), "unavailable");
+    tracker.setPermissionState("clear");
+    assert.equal(tracker.current(), "working");
+});
+
+test("unidentified completions do not clear identified requests", () => {
+    const tracker = createStatusTracker();
+    tracker.receive(event("permission.requested", "p"));
+    tracker.receive(event("permission.completed"));
+    assert.equal(tracker.current(), "waiting");
+    tracker.receive(event("permission.completed", "p"));
+    assert.equal(tracker.current(), "working");
+});
+
+test("permission snapshots override stale permission events", () => {
+    const tracker = createStatusTracker();
+    tracker.receive(event("assistant.turn_start"));
+    tracker.receive(event("permission.requested", "old"));
+    tracker.setPermissionState("clear");
+    assert.equal(tracker.current(), "working");
+    tracker.receive(event("permission.requested", "new"));
+    assert.equal(tracker.current(), "working");
+    tracker.setPermissionState("pending");
+    assert.equal(tracker.current(), "waiting");
+    tracker.setPermissionState("clear");
     assert.equal(tracker.current(), "working");
 });
 

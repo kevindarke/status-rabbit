@@ -29,12 +29,23 @@ test("panel opens once, streams status, and closes its server", async () => {
         const reader = events.body.getReader();
         const decoder = new TextDecoder();
         assert.match(decoder.decode((await reader.read()).value), /"status":"unknown"/);
+        sdk.emit({ type: "assistant.turn_start", data: {} });
+        assert.match(decoder.decode((await reader.read()).value), /"status":"working"/);
+        sdk.setPendingPermissions([{ requestId: "approval" }]);
+        assert.match(decoder.decode((await reader.read()).value), /"status":"waiting"/);
+        sdk.setPendingPermissions([]);
+        assert.match(decoder.decode((await reader.read()).value), /"status":"working"/);
+        sdk.setPermissionError(new Error("test failure"));
+        assert.match(decoder.decode((await reader.read()).value), /"status":"unavailable"/);
+        sdk.setPermissionError(undefined);
+        assert.match(decoder.decode((await reader.read()).value), /"status":"working"/);
         sdk.emit({ type: "elicitation.requested", data: { requestId: "test", message: "private" } });
         const message = decoder.decode((await reader.read()).value);
         assert.match(message, /"status":"waiting"/);
         assert.doesNotMatch(message, /private/);
         await reader.cancel();
     } finally {
+        sdk.emit({ type: "session.shutdown", data: {} });
         sdk.canvas.onClose({ instanceId: "copilot-status-face" });
     }
 });

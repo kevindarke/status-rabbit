@@ -1,0 +1,51 @@
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import { createStatusTracker } from "../extensions/copilot-status-face/status.mjs";
+
+const event = (type, requestId, extra = {}) => ({ type, data: { requestId, ...extra } });
+
+test("activity moves from unknown to working and then idle", () => {
+    const tracker = createStatusTracker();
+    assert.equal(tracker.current(), "unknown");
+    tracker.receive(event("user.message"));
+    assert.equal(tracker.current(), "working");
+    tracker.receive(event("assistant.turn_end"));
+    assert.equal(tracker.current(), "working");
+    tracker.receive(event("session.idle"));
+    assert.equal(tracker.current(), "idle");
+});
+
+test("attention wins until every request completes", () => {
+    const tracker = createStatusTracker();
+    tracker.receive(event("assistant.turn_start"));
+    tracker.receive(event("permission.requested", "p"));
+    tracker.receive(event("user_input.requested", "u"));
+    tracker.receive(event("elicitation.requested", "q"));
+    tracker.receive(event("exit_plan_mode.requested", "plan"));
+    tracker.receive(event("session.idle"));
+    tracker.receive(event("permission.completed", "p"));
+    assert.equal(tracker.current(), "waiting");
+    tracker.receive(event("user_input.completed", "u"));
+    assert.equal(tracker.current(), "waiting");
+    tracker.receive(event("elicitation.completed", "q"));
+    assert.equal(tracker.current(), "waiting");
+    tracker.receive(event("exit_plan_mode.completed", "plan"));
+    assert.equal(tracker.current(), "working");
+    tracker.receive(event("session.idle"));
+    assert.equal(tracker.current(), "idle");
+});
+
+test("hook-resolved permissions do not claim user attention", () => {
+    const tracker = createStatusTracker();
+    tracker.receive(event("user.message"));
+    tracker.receive(event("permission.requested", "p", { resolvedByHook: true }));
+    assert.equal(tracker.current(), "working");
+});
+
+test("errors and disconnections are not shown as idle", () => {
+    const tracker = createStatusTracker();
+    tracker.receive(event("session.error"));
+    assert.equal(tracker.current(), "error");
+    tracker.receive(event("session.shutdown"));
+    assert.equal(tracker.current(), "unknown");
+});

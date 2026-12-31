@@ -1,0 +1,28 @@
+# Status Rabbit
+
+A Copilot canvas plugin showing a nerdy rabbit: green while working, blue when
+idle, and red with a raised hand for direct user input, approvals, MCP
+elicitation, plan-mode exit requests or a session error.
+The label also spells out the state; VS Code sound cues are unchanged.
+
+This is experimental. It reflects the events delivered to its own session,
+not every VS Code chat or application. It starts as **Status unknown** and
+returns there if the panel loses its connection. Host support, automatic
+opening and delivery of all approval events must be verified before relying
+on it; keep the chat's actual prompts visible. It does not approve anything.
+
+The extension starts eagerly so it can observe session events, and asks the
+host to open its canvas automatically. Hosts may reject automatic opening.
+It serves only local HTML and status on an ephemeral loopback port; it does
+not send conversation content or credentials to the panel, store state, or
+make external network requests.
+
+To install, use VS Code's **Chat: Install Plugin from Source**, choose User,
+and select this folder. Enable it for the Copilot harness and start a fresh
+session. If it does not open automatically, ask Copilot to open the
+`copilot-status-face` canvas. Disable or uninstall it in Agent Customizations.
+For local development, VS Code's `chat.pluginLocations` setting can instead
+register this source folder directly.
+
+The plugin has no third-party dependencies. Tests use Node's built-in runner:
+`node --test tests/*.test.mjs`.

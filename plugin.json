@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "status-rabbit",
+  "description": "A visual companion for Copilot session activity and attention, with a nerdy rabbit that changes color when input is needed.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Kevin Darke",
+    "url": "https://github.com/kevindarke"
+  },
+  "repository": "https://github.com/kevindarke/status-rabbit",
+  "license": "MIT",
+  "keywords": ["canvas", "copilot", "notifications", "status", "visual-cue"],
+  "extensions": {
+    "com.github.copilot": {
+      "logo": "assets/preview.png"
+    }
+  }
+}

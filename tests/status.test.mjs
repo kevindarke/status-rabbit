@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { createStatusTracker } from "../extensions/copilot-status-face/status.mjs";
+import { createStatusTracker } from "../com.github.copilot/extensions/status-rabbit/status.mjs";
 
 const event = (type, requestId, extra = {}) => ({ type, data: { requestId, ...extra } });
 
@@ -39,6 +39,22 @@ test("hook-resolved permissions do not claim user attention", () => {
     const tracker = createStatusTracker();
     tracker.receive(event("user.message"));
     tracker.receive(event("permission.requested", "p", { resolvedByHook: true }));
+    assert.equal(tracker.current(), "working");
+});
+
+test("permission requests without a request id still require attention", () => {
+    const tracker = createStatusTracker();
+    tracker.receive({ type: "permission.requested", data: {} });
+    assert.equal(tracker.current(), "waiting");
+    tracker.receive({ type: "permission.completed", data: {} });
+    assert.equal(tracker.current(), "working");
+});
+
+test("new input request types use the same attention pair", () => {
+    const tracker = createStatusTracker();
+    tracker.receive({ type: "future_input.requested", data: { requestId: "f" } });
+    assert.equal(tracker.current(), "waiting");
+    tracker.receive({ type: "future_input.completed", data: { requestId: "f" } });
     assert.equal(tracker.current(), "working");
 });
 

@@ -13,22 +13,18 @@ export function createStatusTracker(notify = () => {}) {
         const requestId = data.requestId;
         const category = type?.split(".")[0];
 
-        if ([
-            "permission.requested",
-            "user_input.requested",
-            "elicitation.requested",
-            "exit_plan_mode.requested",
-        ].includes(type)) {
-            if (requestId && !(type === "permission.requested" && data.resolvedByHook)) {
-                pending.add(`${category}:${requestId}`);
+        if (type?.endsWith(".requested")) {
+            if (!(type === "permission.requested" && data.resolvedByHook)) {
+                pending.add(`${category}:${requestId || "default"}`);
             }
-        } else if ([
-            "permission.completed",
-            "user_input.completed",
-            "elicitation.completed",
-            "exit_plan_mode.completed",
-        ].includes(type)) {
-            if (requestId) pending.delete(`${category}:${requestId}`);
+        } else if (type?.endsWith(".completed")) {
+            if (requestId) {
+                pending.delete(`${category}:${requestId}`);
+            } else {
+                for (const key of pending) {
+                    if (key.startsWith(`${category}:`)) pending.delete(key);
+                }
+            }
             activity = "working";
         } else if (type === "user.message" || type === "assistant.turn_start") {
             activity = "working";

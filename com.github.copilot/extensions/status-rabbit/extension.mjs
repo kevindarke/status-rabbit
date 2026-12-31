@@ -14,7 +14,7 @@ const tracker = createStatusTracker(status => {
 
 async function open({ instanceId }) {
     const existing = instances.get(instanceId);
-    if (existing) return { title: "Copilot status", url: existing.url };
+    if (existing) return { title: "Status Rabbit", url: existing.url };
 
     let page;
     try {
@@ -59,7 +59,7 @@ async function open({ instanceId }) {
     }
     const url = `http://127.0.0.1:${server.address().port}/`;
     instances.set(instanceId, { server, clients, url });
-    return { title: "Copilot status", url };
+    return { title: "Status Rabbit", url };
 }
 
 function onClose({ instanceId }) {
@@ -74,7 +74,7 @@ const session = await joinSession({
     canvases: {
         definitions: [createCanvas({
             id: canvasId,
-            displayName: "Copilot status face",
+            displayName: "Status Rabbit",
             description: "Shows a visual cue for this Copilot session's activity and input requests.",
             open,
             onClose,

@@ -5,6 +5,8 @@ idle, and red with a raised hand for direct user input, approvals, MCP
 elicitation, plan-mode exit requests or a session error.
 The label also spells out the state; VS Code sound cues are unchanged.
 
+![Status Rabbit showing its working state](assets/preview.png)
+
 This is experimental. It reflects the events delivered to its own session,
 not every VS Code chat or application. It starts as **Status unknown** and
 returns there if the panel loses its connection. Host support, automatic
@@ -22,7 +24,7 @@ and select this folder. Enable it for the Copilot harness and start a fresh
 session. If it does not open automatically, ask Copilot to open the
 `copilot-status-face` canvas. Disable or uninstall it in Agent Customizations.
 For local development, VS Code's `chat.pluginLocations` setting can instead
-register this source folder directly.
+register this repository folder directly.
 
 The plugin has no third-party dependencies. Tests use Node's built-in runner:
 `node --test tests/*.test.mjs`.

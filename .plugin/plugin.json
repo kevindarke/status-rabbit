@@ -1,6 +1,0 @@
-{
-  "name": "copilot-status-face",
-  "version": "0.1.0",
-  "description": "A visual companion for Copilot session activity and attention.",
-  "extensions": "extensions/"
-}

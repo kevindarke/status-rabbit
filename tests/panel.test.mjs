@@ -25,6 +25,15 @@ test("panel opens once, streams status, and closes its server", async () => {
         const page = await fetch(first.url);
         assert.equal(page.status, 200);
         assert.match(await page.text(), /Nerdy rabbit/);
+        assert.match(await fetch(first.url).then(response => response.text()), /Continue with auto-approval/);
+        const continueResponse = await fetch(new URL("continue", first.url), { method: "POST" });
+        assert.equal(continueResponse.status, 200);
+        assert.deepEqual(sdk.permissionModes.at(-1), "manual");
+        assert.deepEqual(sdk.sentPrompts.at(-1), "continue");
+        const autoResponse = await fetch(new URL("continue-auto", first.url), { method: "POST" });
+        assert.equal(autoResponse.status, 200);
+        assert.deepEqual(sdk.permissionModes.at(-1), "allow-all");
+        assert.deepEqual(sdk.sentPrompts.at(-1), "continue");
         const events = await fetch(new URL("events", first.url));
         const reader = events.body.getReader();
         const decoder = new TextDecoder();

@@ -12,9 +12,12 @@ const tracker = createStatusTracker(status => {
     }
 });
 
-async function open({ instanceId }) {
+async function open({ instanceId, session: canvasSession }) {
     const existing = instances.get(instanceId);
-    if (existing) return { title: "Status Rabbit", url: existing.url };
+    if (existing) {
+        if (canvasSession) existing.session = canvasSession;
+        return { title: "Status Rabbit", url: existing.url };
+    }
 
     let page;
     try {
@@ -25,6 +28,41 @@ async function open({ instanceId }) {
 
     const clients = new Set();
     const server = createServer((request, response) => {
+        if (request.method === "POST" && (request.url === "/continue" || request.url === "/continue-auto")) {
+            let body = "";
+            request.setEncoding("utf8");
+            request.on("data", chunk => { body += chunk; });
+            request.on("end", async () => {
+                try {
+                    const instance = instances.get(instanceId);
+                    const liveSession = instance?.session ?? canvasSession;
+                    if (!liveSession) throw new Error("The chat session is unavailable.");
+
+                    const mode = request.url === "/continue-auto" ? "allow-all" : "manual";
+                    const modeResult = await liveSession.rpc.permissions.setMode({ mode });
+                    await liveSession.send({ prompt: "continue" });
+
+                    response.writeHead(200, {
+                        "Content-Type": "application/json; charset=utf-8",
+                        "Cache-Control": "no-store",
+                    });
+                    response.end(JSON.stringify({
+                        sent: true,
+                        mode: modeResult?.mode ?? mode,
+                    }));
+                } catch (error) {
+                    response.writeHead(503, {
+                        "Content-Type": "application/json; charset=utf-8",
+                        "Cache-Control": "no-store",
+                    });
+                    response.end(JSON.stringify({
+                        sent: false,
+                        error: error instanceof Error ? error.message : "Could not continue the chat.",
+                    }));
+                }
+            });
+            return;
+        }
         if (request.method !== "GET") {
             response.writeHead(405).end();
             return;
@@ -58,7 +96,7 @@ async function open({ instanceId }) {
         throw new CanvasError("server_unavailable", `Cannot start the status panel: ${error.message}`);
     }
     const url = `http://127.0.0.1:${server.address().port}/`;
-    instances.set(instanceId, { server, clients, url });
+    instances.set(instanceId, { server, clients, url, session: canvasSession });
     return { title: "Status Rabbit", url };
 }
 
@@ -78,6 +116,18 @@ const session = await joinSession({
             description: "Shows a visual cue for this Copilot session's activity and input requests.",
             open,
             onClose,
+            actions: [
+                {
+                    name: "continue",
+                    description: "Continue the active chat with the normal approval flow.",
+                    inputSchema: { type: "object", properties: {} },
+                },
+                {
+                    name: "continue_auto_approval",
+                    description: "Continue the active chat and allow routine tool approvals.",
+                    inputSchema: { type: "object", properties: {} },
+                },
+            ],
         })],
     },
 });

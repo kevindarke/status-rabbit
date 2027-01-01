@@ -21,6 +21,14 @@ It serves only local HTML and status on an ephemeral loopback port; it does
 not send conversation content or credentials to the panel, store state, or
 make external network requests.
 
+The panel also provides two chat actions:
+
+- **Continue** submits `continue` in the active chat with the normal approval flow.
+- **Continue with auto-approval** submits `continue` after setting the session to
+  allow-all routine tool approvals. It remains session permission state until
+  changed again; destructive or policy-blocked actions may still require
+  confirmation under the host's managed policy.
+
 To install, use VS Code's **Chat: Install Plugin from Source**, choose User,
 and select this folder. Enable it for the Copilot harness and start a fresh
 session. If it does not open automatically, ask Copilot to open the

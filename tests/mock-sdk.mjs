@@ -2,7 +2,35 @@ export let canvas;
 export let automaticOpening;
 export let pendingPermissions = [];
 export let permissionError;
+export let sentPrompts = [];
+export let permissionModes = [];
 let listener;
+const joinedSession = {
+    on(handler) { listener = handler; },
+    rpc: {
+        permissions: {
+            async pendingRequests() {
+                if (permissionError) throw permissionError;
+                return { items: pendingPermissions };
+            },
+            async setMode({ mode }) {
+                permissionModes.push(mode);
+                return { mode };
+            },
+        },
+        canvas: {
+            async open(request) {
+                automaticOpening = canvas.open({ ...request, session: joinedSession });
+                return automaticOpening;
+            },
+        },
+    },
+    async send({ prompt }) {
+        sentPrompts.push(prompt);
+        return "mock-message-id";
+    },
+    async log() {},
+};
 
 export class CanvasError extends Error {
     constructor(code, message) {
@@ -17,24 +45,7 @@ export const createCanvas = definition => {
 };
 
 export async function joinSession() {
-    return {
-        on(handler) { listener = handler; },
-        rpc: {
-            permissions: {
-                async pendingRequests() {
-                    if (permissionError) throw permissionError;
-                    return { items: pendingPermissions };
-                },
-            },
-            canvas: {
-                async open(request) {
-                    automaticOpening = canvas.open(request);
-                    return automaticOpening;
-                },
-            },
-        },
-        async log() {},
-    };
+    return joinedSession;
 }
 
 export function emit(event) {

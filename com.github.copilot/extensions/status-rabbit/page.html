@@ -15,6 +15,12 @@
     svg { display: block; width: min(100%, 210px); margin: auto; overflow: visible; }
     h1 { font-size: 1.2rem; margin: .25rem 0; }
     p { font-size: .82rem; margin: .4rem 0; }
+    .actions { display: grid; gap: .55rem; margin-top: 1rem; }
+    .action { border: 1px solid rgba(255,255,255,.35); border-radius: 10px; background: rgba(10,20,30,.24); color: white; padding: .7rem .8rem; cursor: pointer; }
+    .action:hover, .action:focus-visible { background: rgba(255,255,255,.12); }
+    .action strong { display: block; font-size: 1rem; }
+    .action small { display: block; margin-top: .2rem; opacity: .78; font-size: .72rem; line-height: 1.25; }
+    .action:disabled { opacity: .55; cursor: wait; }
     .sleep, .question, .hand { display: none; }
     body[data-status="idle"] .awake, body[data-status="idle"] .smile { display: none; }
     body[data-status="idle"] .sleep { display: block; }
@@ -56,6 +62,16 @@
     </svg>
     <h1 id="label" role="status" aria-live="polite">Connecting...</h1>
     <p id="detail">Waiting for a session status event.</p>
+    <div class="actions" aria-label="Continue this chat">
+        <button class="action" type="button" data-action="/continue">
+            <strong>Continue</strong>
+            <small>Next turn; normal approval prompts stay on.</small>
+        </button>
+        <button class="action" type="button" data-action="/continue-auto">
+            <strong>Continue with auto-approval</strong>
+            <small>Next turn with routine tool approvals allowed.</small>
+        </button>
+    </div>
     <p>Visual cue only. Keep the chat's approval prompts in view.</p>
 </main>
 <script>
@@ -69,6 +85,24 @@
     };
     const label = document.getElementById("label");
     const detail = document.getElementById("detail");
+    const actionButtons = [...document.querySelectorAll("[data-action]")];
+    actionButtons.forEach(button => {
+        button.addEventListener("click", async () => {
+            actionButtons.forEach(item => { item.disabled = true; });
+            try {
+                const response = await fetch(button.dataset.action, { method: "POST" });
+                const result = await response.json();
+                if (!response.ok || !result.sent) throw new Error(result.error || "Could not continue.");
+                detail.textContent = result.mode === "allow-all"
+                    ? "Continuing with routine auto-approval enabled."
+                    : "Continuing with normal approval prompts.";
+            } catch (error) {
+                detail.textContent = error instanceof Error ? error.message : "Could not continue.";
+            } finally {
+                actionButtons.forEach(item => { item.disabled = false; });
+            }
+        });
+    });
     function display(status) {
         const text = labels[status] || labels.unknown;
         document.body.dataset.status = labels[status] ? status : "unknown";
